@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RESCATAFOOD</title>
+<style>
+:root{--g:#2e7d32;--l:#e8f5e9;--o:#ef6c00}*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#f6f8f5;color:#222}
+header{background:var(--g);color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+h1{font-size:1.2rem;margin:0}main{max-width:900px;margin:auto;padding:12px}
+.card{background:#fff;border-radius:12px;padding:14px;margin:10px 0;box-shadow:0 1px 4px #0002}
+av{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}nav button,.btn{background:var(--g);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:1rem;cursor:pointer}
+nav button.off{background:#cfd8cf;color:#222}select,input{padding:10px;font-size:1rem;border:1px solid #bbb;border-radius:8px;width:100%;margin:4px 0}
+label{font-size:.85rem;font-weight:600}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.pill{display:inline-block;padding:2px 10px;border-radius:12px;background:var(--l);font-size:.8rem}.warn{background:#fff3e0;color:var(--o)}
+.steps{display:flex;gap:3px;margin:6px 0}.steps i{flex:1;height:8px;border-radius:4px;background:#ddd}.steps i.on{background:var(--g)}
+.kpi{text-align:center}.kpi b{font-size:1.6rem;color:var(--g);display:block}small{color:#666}
+#st{padding:4px 10px;border-radius:12px;background:#fff;color:#222;font-size:.85rem}
+</style></head><body>
+<header><h1>♻️ RESCATAFOOD <small style="color:#cde">Zarzal, Valle</small></h1>
+<div><span id="st"></span> <button class="btn" style="background:#1b5e20;padding:6px 10px" onclick="toggleNet()">Simular sin internet</button></div></header>
+<main><div class="card"><label>Rol</label><select id="role" onchange="state.role=this.value;state.tab=0;save();render()">
+<option value="biz">Establecimiento comercial</option><option value="op">Madre cabeza de hogar (operadora)</option><option value="adm">Administrador / coordinador</option></select>
+<div id="who"></div></div><nav id="nav"></nav><div id="view"></div>
+<p><small>Tus datos personales se usan solo para coordinar la operación (Ley 1581 de 2012). Las prácticas de inocuidad siguen la Resolución 2674 de 2013 y el enfoque de reducción de pérdidas de la Ley 1990 de 2019. Sin papel: todo queda registrado digitalmente.</small></p></main>
+<script>
+const STAGES=["Registrado","Recolectado","Clasificado","Transformado","Empacado/distribuido"];
+const ZONES=["Centro","Norte","Sur","Rural"];const PRICE=700;
+const BIZ=["Fruver","Restaurante","Supermercado","Tienda","Panadería"];
+const OPS=["Francy","Cheila","Maira","Gloria","Mariana"];
+const TRAIN=[["Inocuidad e higiene","Lavado de manos, guantes, cofia, uñas cortas. No trabajar con síntomas de enfermedad."],["Clasificación sanitaria","Separar: 1) consumo directo, 2) transformación, 3) no apto → compostaje."],["Lavado y desinfección","Lavar con agua potable, desinfectar según dosis indicada, escurrir en canastillas limpias."],["Transformación","Pulpas, mermeladas y salsas: registrar lote, fecha, temperatura y responsable."],["Empaque y etiquetado","Etiqueta con origen, lote, fecha de elaboración y vencimiento. Preferir envases reutilizables."],["Seguridad laboral","Posturas al levantar cargas, pisos secos, uso de elementos de protección."]];
+const seed=()=>({role:"biz",tab:0,biz:BIZ[0],op:OPS[0],online:true,queue:0,seq:3,
+ items:[{id:1,biz:BIZ[0],type:"Frutas",kg:25,cond:"Maduras, golpes leves",win:"14:00-16:00",zone:"Centro",stage:1,cls:null,prod:"",lot:"",t:"transp:"},
+ {id:2,biz:BIZ[4],type:"Panadería",kg:8,cond:"Del día",win:"18:00-19:00",zone:"Norte",stage:1,cls:null,prod:"",lot:"",t:""}],
+ shifts:[{id:1,day:"Lunes",h:"8:00-12:00",task:"Clasificación",zone:"Centro",op:null},{id:2,day:"Martes",h:"14:00-17:00",task:"Lavado y transformación",zone:"Centro",op:null},{id:3,day:"Sábado",h:"7:00-10:00",task:"Empaque y distribución",zone:"Norte",op:null}],
+ logs:[],done:{}});
+let state=JSON.parse(localStorage.getItem("rf")||"null")||seed();
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem("rf",JSON.stringify(state))}
+function act(){if(!state.online){state.queue++}save()}
+function toggleNet(){state.online=!state.online;if(state.online)state.queue=0;save();render()}
+window.addEventListener("online",()=>{state.online=true;state.queue=0;save();render()});
+window.addEventListener("offline",()=>{state.online=false;save();render()});
+const TABS={biz:["Publicar excedente","Mis recolecciones","Trazabilidad y cobro"],op:["Mis turnos","Capacitación","Registrar avance"],adm:["Panel e impacto","Rutas","Clasificación","Inventario","Registros"]};
+function steps(n){return '<div class="steps">'+[1,2,3,4,5].map(i=>'&lt;i class="'+(i<=n?'on':'')+'"&gt;&lt;/i&gt;').join('')+'&lt;/div&gt;&lt;small&gt;Etapa '+n+': '+STAGES[n-1]+'&lt;/small&gt;'}
+function opts(a,v){return a.map(x=>'&lt;option'+(x==v?' selected':'')+'&gt;'+x+'&lt;/option&gt;').join('')}
+function render(){
+ $("st").textContent=state.online?(state.queue?'🟡 '+state.queue+' pendientes':'🟢 Sincronizado'):'🔴 Sin internet · guardado local ('+state.queue+' por sincronizar)';
+ $("role").value=state.role;
+ $("who").innerHTML=state.role=="biz"?'&lt;label&gt;Comercio&lt;/label&gt;&lt;select onchange="state.biz=this.value;save();render()"&gt;'+opts(BIZ,state.biz)+'&lt;/select&gt;':state.role=="op"?'&lt;label&gt;Operadora&lt;/label&gt;&lt;select onchange="state.op=this.value;save();render()"&gt;'+opts(OPS,state.op)+'&lt;/select&gt;':'';
+ $("nav").innerHTML=TABS[state.role].map((t,i)=>'<button class="'+(i==state.tab?'':'off')+'" onclick="state.tab='+i+';save();render()">'+t+'&lt;/button&gt;').join('');
+ $("view").innerHTML=V[state.role+state.tab]();}
+function mine(){return state.items.filter(i=>i.biz==state.biz)}
+function card(i){return '<div class="card">&lt;b&gt;'+i.type+' · '+i.kg+' kg&lt;/b&gt; &lt;span class="pill"&gt;'+i.zone+'&lt;/span&gt;&lt;br&gt;&lt;small&gt;'+i.biz+' · '+i.cond+' · ventana '+i.win+'&lt;/small&gt;'+steps(i.stage)+'&lt;/div&gt;'}
+const V={
+biz0:()=>'<div class="card">&lt;h3&gt;Registrar excedente&lt;/h3&gt;&lt;label&gt;Tipo&lt;/label&gt;&lt;select id="f1"&gt;'+opts(["Frutas","Verduras y hortalizas","Panadería","Empacados","Preparados"])+'&lt;/select&gt;&lt;div class="row"&gt;&lt;div&gt;&lt;label&gt;Peso aprox. (kg)&lt;/label&gt;&lt;input id="f2" type="number" min="1" value="10"&gt;&lt;/div&gt;&lt;div&gt;&lt;label&gt;Zona&lt;/label&gt;&lt;select id="f5"&gt;'+opts(ZONES)+'&lt;/select&gt;&lt;/div&gt;&lt;/div&gt;&lt;label&gt;Estado / condición&lt;/label&gt;&lt;input id="f3" placeholder="Ej: maduras, empaque cerrado"&gt;&lt;label&gt;Ventana de entrega&lt;/label&gt;&lt;input id="f4" value="14:00-16:00"&gt;&lt;button class="btn" onclick="addItem()"&gt;Publicar y pedir recolección&lt;/button&gt;&lt;/div&gt;',
+biz1:()=>mine().map(card).join('')||'<div class="card">Aún no hay recolecciones.&lt;/div&gt;',
+biz2:()=>{const m=mine();const kg=m.reduce((a,i)=>a+Number(i.kg),0);return '<div class="card">&lt;h3&gt;Cobro variable estimado&lt;/h3&gt;&lt;b&gt;$'+(kg*PRICE).toLocaleString("es-CO")+' COP&lt;/b&gt;&lt;br&gt;&lt;small&gt;'+kg+' kg × $'+PRICE+'/kg (tarifa de ejemplo; se confirma con el peso real).&lt;/small&gt;&lt;/div&gt;'+m.map(i=>'&lt;div class="card"&gt;&lt;b&gt;Lote RF-'+String(i.id).padStart(4,"0")+'&lt;/b&gt; · '+i.type+'&lt;br&gt;'+(i.cls?'&lt;small&gt;Consumo directo: '+i.cls.d+' kg · Transformación: '+i.cls.t+' kg · Compostaje: '+i.cls.w+' kg&lt;/small&gt;':'&lt;small&gt;Pendiente de clasificación&lt;/small&gt;')+(i.prod?'&lt;br&gt;&lt;span class="pill"&gt;Destino: '+i.prod+'&lt;/span&gt;':'')+'&lt;/div&gt;').join('')},
+op0:()=>state.shifts.map(s=>'&lt;div class="card"&gt;&lt;b&gt;'+s.day+' '+s.h+'&lt;/b&gt; &lt;span class="pill"&gt;'+s.zone+'&lt;/span&gt;&lt;br&gt;'+s.task+'&lt;br&gt;'+(s.op==state.op?'&lt;span class="pill"&gt;✔ Tuyo&lt;/span&gt; &lt;button class="btn" onclick="shift('+s.id+',0)"&gt;Liberar&lt;/button&gt;':s.op?'&lt;small&gt;Tomado por '+s.op+'&lt;/small&gt;':'&lt;button class="btn" onclick="shift('+s.id+',1)"&gt;Tomar turno&lt;/button&gt;')+'&lt;/div&gt;').join('')+'&lt;small&gt;Turnos cortos y flexibles; se priorizan zonas cercanas a tu hogar.&lt;/small&gt;',
+op1:()=>TRAIN.map((t,i)=>'<div class="card">&lt;label&gt;&lt;input type="checkbox" style="width:auto" '+(state.done[state.op+i]?'checked':'')+' onchange="state.done[state.op+'+i+']=this.checked;act();render()"&gt; &lt;b&gt;'+t[0]+'&lt;/b&gt;&lt;/label&gt;&lt;br&gt;&lt;small&gt;'+t[1]+'&lt;/small&gt;&lt;/div&gt;').join(''),
+op2:()=>'<div class="card">&lt;label&gt;Actividad&lt;/label&gt;&lt;select id="a1"&gt;'+opts(["Recolección","Clasificación sanitaria","Lavado/preparación","Transformación","Empaque/etiquetado","Distribución","Gestión administrativa"])+'&lt;/select&gt;&lt;label&gt;Horas&lt;/label&gt;&lt;input id="a2" type="number" value="3"&gt;&lt;label&gt;Nota&lt;/label&gt;&lt;input id="a3"&gt;&lt;button class="btn" onclick="logAct()"&gt;Guardar avance&lt;/button&gt;&lt;/div&gt;'+state.logs.filter(l=>l.op==state.op).map(l=>'&lt;div class="card"&gt;'+l.a+' · '+l.h+' h &lt;small&gt;'+l.n+'&lt;/small&gt;&lt;/div&gt;').join(''),
+adm0:()=>{const it=state.items,kg=it.reduce((a,i)=>a+ +i.kg,0),c=it.filter(i=>i.cls),w=c.reduce((a,i)=>a+ +i.cls.w,0),res=c.reduce((a,i)=>a+ +i.cls.d+ +i.cls.t,0),h=state.logs.reduce((a,l)=>a+ +l.h,0);
+ const k=(n,l)=>'<div class="card kpi">&lt;b&gt;'+n+'&lt;/b&gt;'+l+'&lt;/div&gt;';return '&lt;div class="row"&gt;'+k(kg+' kg','Recibidos')+k(res+' kg','Alimento rescatado')+k(Math.round(res*2.5)+' kg','CO₂e evitado (estim. 2,5/kg)')+k(w+' kg','A compostaje')+k(h+' h','Trabajo flexible')+k(it.length,'Lotes')+'&lt;/div&gt;'},
+adm1:()=>{const p=state.items.filter(i=>i.stage==1);return ZONES.map(z=>{const g=p.filter(i=>i.zone==z);if(!g.length)return '';return '<div class="card">&lt;b&gt;Ruta '+z+'&lt;/b&gt; · '+g.length+' paradas · '+g.reduce((a,i)=>a+ +i.kg,0)+' kg&lt;br&gt;&lt;small&gt;'+g.map(i=>i.biz+' ('+i.win+')').sort().join(' → ')+'&lt;/small&gt;&lt;br&gt;&lt;button class="btn" onclick="route(\''+z+'\')"&gt;Recolectar ruta (canastillas limpias, cadena de frío si aplica)&lt;/button&gt;&lt;/div&gt;'}).join('')||'<div class="card">No hay recolecciones pendientes.&lt;/div&gt;'},
+adm2:()=>{const p=state.items.filter(i=>i.stage==2);return p.map(i=>'&lt;div class="card"&gt;&lt;b&gt;'+i.type+' '+i.kg+' kg&lt;/b&gt; &lt;small&gt;'+i.biz+'&lt;/small&gt;&lt;div class="row"&gt;&lt;div&gt;&lt;label&gt;Consumo directo&lt;/label&gt;&lt;input type="number" id="d'+i.id+'" value="0"&gt;&lt;/div&gt;&lt;div&gt;&lt;label&gt;Transformación&lt;/label&gt;&lt;input type="number" id="t'+i.id+'" value="0"&gt;&lt;/div&gt;&lt;div&gt;&lt;label&gt;No apto&lt;/label&gt;&lt;input type="number" id="w'+i.id+'" value="0"&gt;&lt;/div&gt;&lt;/div&gt;&lt;button class="btn" onclick="classify('+i.id+')"&gt;Confirmar (suma debe ser '+i.kg+' kg)&lt;/button&gt;&lt;/div&gt;').join('')||'<div class="card">Nada por clasificar.&lt;/div&gt;'},
+adm3:()=>state.items.filter(i=>i.stage>=3).map(i=>'&lt;div class="card"&gt;&lt;b&gt;RF-'+String(i.id).padStart(4,"0")+' · '+i.type+'&lt;/b&gt;&lt;br&gt;&lt;small&gt;Origen: '+i.biz+' · Directo '+i.cls.d+' · Transf. '+i.cls.t+' · Compost '+i.cls.w+'&lt;/small&gt;'+steps(i.stage)+(i.stage<5?'&lt;button class="btn" onclick="adv('+i.id+')"&gt;Avanzar a: '+STAGES[i.stage]+'&lt;/button&gt;':'&lt;span class="pill"&gt;'+i.prod+'&lt;/span&gt;')+'&lt;/div&gt;').join('')||'<div class="card">Sin inventario.&lt;/div&gt;',
+adm4:()=>'<div class="card">&lt;b&gt;Comercios:&lt;/b&gt; '+BIZ.join(', ')+'&lt;br&gt;&lt;b&gt;Operadoras:&lt;/b&gt; '+OPS.join(', ')+'&lt;/div&gt;&lt;button class="btn" onclick="if(confirm(\'¿Reiniciar datos de demo?\')){state=seed();save();render()}"&gt;Reiniciar demo&lt;/button&gt;'
+};
+function addItem(){const kg=+$("f2").value;if(!kg)return;state.items.push({id:++state.seq,biz:state.biz,type:$("f1").value,kg,cond:$("f3").value||"—",win:$("f4").value,zone:$("f5").value,stage:1,cls:null,prod:"",lot:""});act();state.tab=1;render()}
+function shift(id,t){const s=state.shifts.find(x=>x.id==id);s.op=t?state.op:null;act();render()}
+function logAct(){state.logs.push({op:state.op,a:$("a1").value,h:$("a2").value,n:$("a3").value});act();render()}
+function route(z){state.items.forEach(i=>{if(i.stage==1&&i.zone==z)i.stage=2});act();render()}
+function classify(id){const i=state.items.find(x=>x.id==id),d=+$("d"+id).value,t=+$("t"+id).value,w=+$("w"+id).value;if(d+t+w!=+i.kg){alert("La suma debe ser "+i.kg+" kg");return}i.cls={d,t,w};i.stage=3;act();render()}
+function adv(id){const i=state.items.find(x=>x.id==id);i.stage++;if(i.stage==5)i.prod=(i.cls.t?"Pulpa/mermelada/salsa rotulada · ":"")+(i.cls.d?"Entrega directa · ":"")+(i.cls.w?"Compostaje":"");act();render()}
+render();
+</script></body></html>
