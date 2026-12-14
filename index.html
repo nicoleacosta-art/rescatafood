@@ -1,15 +1,10 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RESCATAFOOD</title>
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RESCATAFOOD</title>
 <style>
 :root{--g:#2e7d32;--l:#e8f5e9;--o:#ef6c00}*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#f6f8f5;color:#222}
 header{background:var(--g);color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
 h1{font-size:1.2rem;margin:0}main{max-width:900px;margin:auto;padding:12px}
 .card{background:#fff;border-radius:12px;padding:14px;margin:10px 0;box-shadow:0 1px 4px #0002}
-av{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}nav button,.btn{background:var(--g);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:1rem;cursor:pointer}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}nav button,.btn{background:var(--g);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:1rem;cursor:pointer}
 nav button.off{background:#cfd8cf;color:#222}select,input{padding:10px;font-size:1rem;border:1px solid #bbb;border-radius:8px;width:100%;margin:4px 0}
 label{font-size:.85rem;font-weight:600}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .pill{display:inline-block;padding:2px 10px;border-radius:12px;background:var(--l);font-size:.8rem}.warn{background:#fff3e0;color:var(--o)}
@@ -22,7 +17,7 @@ label{font-size:.85rem;font-weight:600}.row{display:grid;grid-template-columns:r
 <main><div class="card"><label>Rol</label><select id="role" onchange="state.role=this.value;state.tab=0;save();render()">
 <option value="biz">Establecimiento comercial</option><option value="op">Madre cabeza de hogar (operadora)</option><option value="adm">Administrador / coordinador</option></select>
 <div id="who"></div></div><nav id="nav"></nav><div id="view"></div>
-<p><small>Tus datos personales se usan solo para coordinar la operación (Ley 1581 de 2012). Las prácticas de inocuidad siguen la Resolución 2674 de 2013 y el enfoque de reducción de pérdidas de la Ley 1990 de 2019. Sin papel: todo queda registrado digitalmente.</small></p></main>
+<p><small>Tus datos personales se usan solo para coordinar la operación (Ley 1581 de 2012). las prácticas de inocuidad siguen la Resolución 2674 de 2013 y el enfoque de reducción de pérdidas de la Ley 1990 de 2019. Sin papel: todo queda registrado digitalmente.</small></p></main>
 <script>
 const STAGES=["Registrado","Recolectado","Clasificado","Transformado","Empacado/distribuido"];
 const ZONES=["Centro","Norte","Sur","Rural"];const PRICE=700;
@@ -57,7 +52,7 @@ biz0:()=>'<div class="card"><h3>Registrar excedente</h3><label>Tipo</label><sele
 biz1:()=>mine().map(card).join('')||'<div class="card">Aún no hay recolecciones.</div>',
 biz2:()=>{const m=mine();const kg=m.reduce((a,i)=>a+Number(i.kg),0);return '<div class="card"><h3>Cobro variable estimado</h3><b>$'+(kg*PRICE).toLocaleString("es-CO")+' COP</b><br><small>'+kg+' kg × $'+PRICE+'/kg (tarifa de ejemplo; se confirma con el peso real).</small></div>'+m.map(i=>'<div class="card"><b>Lote RF-'+String(i.id).padStart(4,"0")+'</b> · '+i.type+'<br>'+(i.cls?'<small>Consumo directo: '+i.cls.d+' kg · Transformación: '+i.cls.t+' kg · Compostaje: '+i.cls.w+' kg</small>':'<small>Pendiente de clasificación</small>')+(i.prod?'<br><span class="pill">Destino: '+i.prod+'</span>':'')+'</div>').join('')},
 op0:()=>state.shifts.map(s=>'<div class="card"><b>'+s.day+' '+s.h+'</b> <span class="pill">'+s.zone+'</span><br>'+s.task+'<br>'+(s.op==state.op?'<span class="pill">✔ Tuyo</span> <button class="btn" onclick="shift('+s.id+',0)">Liberar</button>':s.op?'<small>Tomado por '+s.op+'</small>':'<button class="btn" onclick="shift('+s.id+',1)">Tomar turno</button>')+'</div>').join('')+'<small>Turnos cortos y flexibles; se priorizan zonas cercanas a tu hogar.</small>',
-op1:()=>TRAIN.map((t,i)=>'<div class="card"><label><input type="checkbox" style="width:auto" '+(state.done[state.op+i]?'checked':'')+' onchange="state.done[state.op+i]=this.checked;act();render()"> <b>'+t[0]+'</b></label><br><small>'+t[1]+'</small></div>').join(''),
+op1:()=>TRAIN.map((t,i)=>'<div class="card"><label><input type="checkbox" style="width:auto" '+(state.done[state.op+i]?'checked':'')+' onchange="state.done[state.op+'+i+']=this.checked;act();render()"> <b>'+t[0]+'</b></label><br><small>'+t[1]+'</small></div>').join(''),
 op2:()=>'<div class="card"><label>Actividad</label><select id="a1">'+opts(["Recolección","Clasificación sanitaria","Lavado/preparación","Transformación","Empaque/etiquetado","Distribución","Gestión administrativa"])+'</select><label>Horas</label><input id="a2" type="number" value="3"><label>Nota</label><input id="a3"><button class="btn" onclick="logAct()">Guardar avance</button></div>'+state.logs.filter(l=>l.op==state.op).map(l=>'<div class="card">'+l.a+' · '+l.h+' h <small>'+l.n+'</small></div>').join(''),
 adm0:()=>{const it=state.items,kg=it.reduce((a,i)=>a+ +i.kg,0),c=it.filter(i=>i.cls),w=c.reduce((a,i)=>a+ +i.cls.w,0),res=c.reduce((a,i)=>a+ +i.cls.d+ +i.cls.t,0),h=state.logs.reduce((a,l)=>a+ +l.h,0);
  const k=(n,l)=>'<div class="card kpi"><b>'+n+'</b>'+l+'</div>';return '<div class="row">'+k(kg+' kg','Recibidos')+k(res+' kg','Alimento rescatado')+k(Math.round(res*2.5)+' kg','CO₂e evitado (estim. 2,5/kg)')+k(w+' kg','A compostaje')+k(h+' h','Trabajo flexible')+k(it.length,'Lotes')+'</div>'},
